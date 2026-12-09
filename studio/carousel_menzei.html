@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="work/node_modules/@fontsource/dela-gothic-one/400.css">
+<link rel="stylesheet" href="work/node_modules/@fontsource/noto-sans-jp/700.css">
+<link rel="stylesheet" href="work/node_modules/@fontsource/noto-sans-jp/900.css">
+<style>
+  :root{
+    --ink:#141414; --paper:#FFF7E6; --yellow:#FFD60A; --red:#E5383B; --navy:#1D2B53; --muted:#6B6457;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#888}
+  .slide{width:1080px;height:1350px;position:relative;overflow:hidden;background:var(--paper);color:var(--ink);
+    font-family:"Noto Sans JP",sans-serif;font-weight:700;}
+  .dela{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+  .foot{position:absolute;left:120px;bottom:60px;font-size:30px;color:var(--muted)}
+  .pg{position:absolute;right:120px;top:140px;font-size:32px;color:var(--muted)}
+  .dark .foot{color:#bdb6a6}
+  .pg{font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;background:var(--ink);color:var(--yellow);font-size:34px;padding:10px 22px;border-radius:8px;letter-spacing:.04em}
+  .mark{background:linear-gradient(transparent 58%, var(--yellow) 58%);padding:0 6px}
+  .gor{position:absolute;bottom:0}
+  /* cover */
+  .dark{background:var(--ink);color:#fff}
+  .cover h1{position:absolute;left:120px;right:120px;top:260px;font-size:128px;line-height:1.18;letter-spacing:-.01em}
+  .cover h1 .y{color:var(--yellow)}
+  .cover .sub{position:absolute;left:120px;top:150px}
+  .cover .badge{position:absolute;left:120px;top:820px;font-size:46px;color:#fff;border-left:12px solid var(--yellow);padding-left:24px;line-height:1.45}
+  /* body slides */
+  .num{position:absolute;left:120px;top:130px}
+  .h2{position:absolute;left:120px;right:120px;top:230px;font-size:92px;line-height:1.2}
+  .old{font-size:84px;color:var(--red);text-decoration:line-through;text-decoration-thickness:10px}
+  .arrow{font-size:80px;color:var(--muted);margin:0 18px}
+  .new{font-size:200px;line-height:1;color:var(--ink)}
+  .unit{font-size:72px}
+  .row{position:absolute;left:120px;right:120px;top:520px;display:flex;align-items:flex-end;flex-wrap:wrap}
+  .mi{font-size:64px;margin-left:10px}
+  .note{position:absolute;left:120px;right:120px;top:820px;font-size:40px;line-height:1.6;color:#3a352c}
+  .bubble{position:absolute;left:100px;top:1010px;width:520px;background:#fff;border:5px solid var(--ink);border-radius:28px;padding:24px 30px;font-size:38px;line-height:1.5}
+  .bubble:after{content:"";position:absolute;right:-40px;bottom:40px;border:20px solid transparent;border-left:26px solid var(--ink)}
+  /* recap */
+  table{position:absolute;left:120px;right:120px;top:300px;width:840px;border-collapse:collapse;font-size:46px}
+  th,td{border-bottom:4px solid var(--ink);padding:26px 10px;text-align:left}
+  th{font-size:34px;color:var(--muted);border-bottom-width:6px}
+  td.o{color:var(--red);text-decoration:line-through;text-decoration-thickness:5px}
+  td.n{font-family:"Noto Sans JP";font-weight:900;font-size:60px}
+</style>
+</head>
+<body>
+
+<!-- 1 COVER -->
+<section class="slide dark cover" id="s1">
+  <div class="sub"><span class="tag">宅建｜税・その他</span></div>
+  <h1 class="dela">その参考書の<br>数字、<br><span class="y">もう古い。</span></h1>
+  <div class="badge">不動産取得税の免税点<br>2026年4月から引き上げ</div>
+  <img class="gor" src="assets/gorita_scared.png" style="right:70px;width:430px">
+  <div class="foot">ゴリ押し宅建ゼミ</div><div class="pg">1/8</div>
+</section>
+
+<!-- 2 STAKE -->
+<section class="slide" id="s2">
+  <div class="num"><span class="tag">まず聞け</span></div>
+  <div class="h2 dela">お下がりの参考書、<br><span class="mark">「10・23・12」</span><br>のままじゃないか？</div>
+  <div class="note" style="top:720px">宅建試験の法令は、その年の<b>4月1日時点</b>の内容で出る。<br>来年受けるなら、新しい数字で覚えないと<b>1点</b>落とす。</div>
+  <img class="gor" src="assets/gorita_fire.png" style="right:60px;width:460px">
+  <div class="foot">ゴリ押し宅建ゼミ</div><div class="pg">2/8</div>
+</section>
+
+<!-- 3 LAND -->
+<section class="slide" id="s3">
+  <div class="num"><span class="tag">その1</span></div>
+  <div class="h2 dela">土地</div>
+  <div class="row"><span class="old">10万円</span><span class="arrow">→</span></div>
+  <div class="row" style="top:640px"><span class="new dela">16</span><span class="unit dela">万円</span><span class="mi">未満</span></div>
+  <div class="note" style="top:900px">課税標準額がこれより下なら、<br>不動産取得税はかからない。</div>
+  <div class="bubble dela" style="top:1060px;width:560px;font-size:40px">まずは土地から覚えろ。</div><img class="gor" src="assets/gorita_thumb.png" style="right:60px;width:400px"><div class="foot">ゴリ押し宅建ゼミ</div><div class="pg">3/8</div>
+</section>
+
+<!-- 4 BUILD -->
+<section class="slide" id="s4">
+  <div class="num"><span class="tag">その2</span></div>
+  <div class="h2 dela">家屋を建てた<br><span style="font-size:60px">（新築・増改築）</span></div>
+  <div class="row" style="top:560px"><span class="old">23万円</span><span class="arrow">→</span></div>
+  <div class="row" style="top:680px"><span class="new dela">66</span><span class="unit dela">万円</span><span class="mi">未満</span></div>
+  <div class="note" style="top:940px">1戸あたり。いちばん大きく上がった。</div>
+  <div class="bubble dela" style="top:1060px;width:560px;font-size:40px">23万のままだと落ちる。</div><img class="gor" src="assets/gorita_scared.png" style="right:60px;width:400px"><div class="foot">ゴリ押し宅建ゼミ</div><div class="pg">4/8</div>
+</section>
+
+<!-- 5 BUY -->
+<section class="slide" id="s5">
+  <div class="num"><span class="tag">その3</span></div>
+  <div class="h2 dela">家屋を買った<br><span style="font-size:60px">（売買など）</span></div>
+  <div class="row" style="top:560px"><span class="old">12万円</span><span class="arrow">→</span></div>
+  <div class="row" style="top:680px"><span class="new dela">34</span><span class="unit dela">万円</span><span class="mi">未満</span></div>
+  <div class="note" style="top:940px">1戸あたり。</div>
+  <div class="bubble dela" style="top:1060px;width:560px;font-size:40px">建築と売買を混ぜるな！</div><img class="gor" src="assets/gorita_fire.png" style="right:60px;width:400px"><div class="foot">ゴリ押し宅建ゼミ</div><div class="pg">5/8</div>
+</section>
+
+<!-- 6 GORO -->
+<section class="slide" id="s6">
+  <div class="num"><span class="tag">ゴロで一発</span></div>
+  <div class="h2 dela" style="font-size:78px;line-height:1.45">
+    土地は<span class="mark">いろ(16)いろ</span><br>
+    建築は<span class="mark">ろくろ(66)</span><br>
+    売買は<span class="mark">さよ(34)</span>なら<br>
+    未満はタダ
+  </div>
+  <img class="gor" src="assets/gorita_big.png" style="right:60px;width:420px">
+  <div class="foot">ゴリ押し宅建ゼミ</div><div class="pg">6/8</div>
+</section>
+
+<!-- 7 RECAP -->
+<section class="slide" id="s7">
+  <div class="num"><span class="tag">保存版</span></div>
+  <div class="dela" style="position:absolute;left:120px;top:210px;font-size:60px">免税点 新旧まとめ</div>
+  <table>
+    <tr><th>区分</th><th>旧</th><th>2026年4月〜</th></tr>
+    <tr><td>土地</td><td class="o">10万円</td><td class="n">16万円未満</td></tr>
+    <tr><td>家屋(建築)</td><td class="o">23万円</td><td class="n">66万円未満</td></tr>
+    <tr><td>家屋(売買など)</td><td class="o">12万円</td><td class="n">34万円未満</td></tr>
+  </table>
+  <div class="note" style="top:1000px;font-size:34px">2026年4月1日以後に取得した不動産が対象。家屋は1戸あたり。<br>判定は課税標準額で行う。</div>
+  <div class="foot">ゴリ押し宅建ゼミ</div><div class="pg">7/8</div>
+</section>
+
+<!-- 8 CTA -->
+<section class="slide dark" id="s8">
+  <div class="dela" style="position:absolute;left:120px;right:120px;top:260px;font-size:100px;line-height:1.25">古い参考書で<br>勉強してる仲間に<br><span style="color:var(--yellow)">送ってやれ。</span></div>
+  <div style="position:absolute;left:120px;top:800px;font-size:44px;line-height:1.6;color:#e9e3d6">毎日20時、1点を拾う1問。<br>フォローして来年いっしょに受かるぞ。</div>
+  <img class="gor" src="assets/gorita_thumb.png" style="right:60px;width:440px">
+  <div class="foot">ゴリ押し宅建ゼミ</div><div class="pg">8/8</div>
+</section>
+
+</body>
+</html>

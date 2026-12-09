@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../work/node_modules/@fontsource/dela-gothic-one/400.css">
+<link rel="stylesheet" href="../work/node_modules/@fontsource/noto-sans-jp/700.css">
+<link rel="stylesheet" href="../work/node_modules/@fontsource/noto-sans-jp/900.css">
+<style>
+  :root{--ink:#141414;--yellow:#FFD60A;--red:#E5383B;--paper:#FFF7E6}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;background:var(--ink);overflow:hidden}
+  #stage{position:absolute;inset:0;color:#fff;font-family:"Noto Sans JP",sans-serif;font-weight:700}
+  .dela{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+  .abs{position:absolute}
+  .tag{background:var(--yellow);color:var(--ink);font-size:38px;padding:10px 24px;border-radius:10px}
+  .sub{left:80px;width:770px;top:1330px;font-size:46px;line-height:1.45;color:#fff;
+       text-shadow:0 0 6px #000,0 0 6px #000;font-weight:900}
+  .gor{bottom:auto}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+// Safe zone: x 80..850, y 230..1440 (Reels/Shorts UI covers the rest)
+const TL = window.TIMELINE || [];
+const ease = p => 1 - Math.pow(1 - Math.min(Math.max(p,0),1), 3);
+const pop = p => { p = Math.min(Math.max(p,0),1); return p < .6 ? 0.6 + .5*ease(p/.6) : 1.1 - .1*ease((p-.6)/.4); };
+const fade = (p,a=0,b=.15) => Math.min(Math.max((p-a)/(b-a),0),1);
+function gor(name, x, y, w, p){
+  const s = 0.9 + 0.1*ease(p*4);
+  return `<img class="abs" src="../assets/gorita_${name}.png" style="left:${x}px;top:${y}px;width:${w}px;transform:scale(${s});transform-origin:bottom center">`;
+}
+function track(p, label){ // property ---- station diagram
+  const w = 560*ease(p*1.6);
+  return `
+  <div class="abs" style="left:110px;top:760px;font-size:40px">物件</div>
+  <div class="abs" style="left:770px;top:760px;font-size:40px">駅</div>
+  <div class="abs" style="left:120px;top:830px;width:30px;height:30px;border-radius:50%;background:#fff"></div>
+  <div class="abs" style="left:150px;top:840px;height:10px;width:${w}px;background:var(--yellow)"></div>
+  <div class="abs" style="left:${150+w-10}px;top:830px;width:30px;height:30px;border-radius:50%;background:${p>.6?'#fff':'transparent'}"></div>
+  <div class="abs dela" style="left:330px;top:880px;font-size:64px;color:var(--yellow);opacity:${fade(p,.3,.5)}">${label}</div>`;
+}
+const SCENES = {
+  l1:(p)=>`
+    <div class="abs dela" style="left:80px;top:330px;font-size:140px;line-height:1.1">駅まで<br><span style="color:var(--yellow)">410m</span></div>
+    ${track(Math.max(p,.62),'410m')}
+    <div class="abs" style="left:80px;top:1010px;font-size:60px">広告に<span class="dela" style="font-size:84px;background:#fff;color:var(--ink);padding:4px 18px;margin:0 10px;border-radius:8px">徒歩5分</span></div>
+    <div class="abs dela" style="left:440px;top:1150px;font-size:96px;color:var(--yellow);opacity:${fade(p,.55,.65)};transform:rotate(-6deg) scale(${pop((p-.55)*4)})">アリか？</div>
+    ${gor('scared',80,1110,330,p)}`,
+  l2:(p)=>`
+    <div class="abs dela" style="left:80px;top:330px;font-size:140px;line-height:1.1">駅まで<br><span style="color:var(--yellow)">410m</span></div>
+    ${track(1,'410m')}
+    <div class="abs" style="left:80px;top:1010px;font-size:60px">広告に<span class="dela" style="font-size:84px;background:#fff;color:var(--ink);padding:4px 18px;margin:0 10px;border-radius:8px">徒歩5分</span></div>
+    <div class="abs tag" style="left:80px;top:250px;transform:scale(${pop(p*3)});transform-origin:left">部屋探しにも、宅建にも出る</div>
+    ${gor('fire',500,1110,330,1)}`,
+  l3:(p)=>{ const n = p<.33?'3':p<.66?'2':'1'; const lp=(p%.33)/.33;
+    return `<div class="abs dela" style="left:0;width:930px;top:560px;text-align:center;font-size:520px;color:var(--yellow);transform:scale(${pop(lp*2.5)})">${n}</div>
+    <div class="abs dela" style="left:0;width:930px;top:350px;text-align:center;font-size:70px">考えろ！</div>`;},
+  l4:(p)=>`
+    <div class="abs dela" style="left:80px;top:300px;width:770px;text-align:center;font-size:560px;line-height:1;color:var(--red);transform:scale(${2-ease(p*4)}) rotate(-8deg);opacity:${fade(p,0,.1)}">×</div>
+    <div class="abs dela" style="left:80px;top:960px;font-size:120px;opacity:${fade(p,.35,.45)}">正しくは <span style="color:var(--yellow)">6分</span></div>
+    ${gor('scared',500,1110,330,p)}`,
+  l5:(p)=>`
+    <div class="abs dela" style="left:80px;top:330px;font-size:100px;transform:scale(${pop(p*3)});transform-origin:left">80m ＝ 1分</div>
+    <div class="abs" style="left:80px;top:470px;font-size:44px;color:#cfc8b8">不動産広告のルール</div>
+    <div class="abs dela" style="left:80px;top:700px;font-size:110px;opacity:${fade(p,.45,.55)}">410 ÷ 80</div>
+    <div class="abs dela" style="left:80px;top:850px;font-size:150px;color:var(--yellow);opacity:${fade(p,.75,.85)}">＝ 5.1…</div>`,
+  l6:(p)=>`
+    <div class="abs dela" style="left:80px;top:330px;font-size:78px">410 ÷ 80 ＝ 5.1…</div>
+    <div class="abs dela" style="left:80px;top:560px;font-size:92px;background:var(--yellow);color:var(--ink);padding:10px 30px;border-radius:12px;transform:scale(${pop(p*3)});transform-origin:left">端数は切り上げ</div>
+    <div class="abs dela" style="left:80px;top:820px;font-size:210px;color:#fff;opacity:${fade(p,.5,.6)};transform:scale(${pop((p-.5)*3)});transform-origin:left">→6分</div>`,
+  l7:(p)=>`
+    <div class="abs dela" style="left:80px;top:330px;font-size:96px;line-height:1.3">「徒歩5分」と<br>書けるのは</div>
+    <div class="abs dela" style="left:80px;top:640px;font-size:180px;color:var(--yellow);transform:scale(${pop(p*3)});transform-origin:left">400m</div>
+    <div class="abs dela" style="left:80px;top:900px;font-size:96px">まで</div>
+    ${gor('fire',500,1110,330,p)}`,
+  l8:(p)=>`
+    <div class="abs dela" style="left:80px;top:330px;font-size:110px;line-height:1.25;transform:scale(${pop(p*3)});transform-origin:left">部屋探し中の<br>友達に<br><span style="color:var(--yellow)">送ってやれ</span></div>
+    <div class="abs" style="left:80px;top:860px;font-size:48px;color:#cfc8b8">毎日20時｜ゴリ押し宅建ゼミ</div>
+    ${gor('thumb',480,1100,360,p)}`,
+  l9:(p)=>`
+    <div class="abs dela" style="left:80px;top:330px;font-size:140px;line-height:1.1">駅まで<br><span style="color:var(--yellow)">410m</span></div>
+    ${track(p,'410m')}
+    <div class="abs" style="left:80px;top:1010px;opacity:${fade(p,.0,.25)};font-size:60px">広告に<span class="dela" style="font-size:84px;background:#fff;color:var(--ink);padding:4px 18px;margin:0 10px;border-radius:8px">徒歩5分</span></div>
+    ${gor('scared',80,1110,330,p)}`,
+};
+window.setT = function(t){
+  let cur = TL[0];
+  for (const s of TL) if (t >= s.start) cur = s;
+  const p = Math.min((t - cur.start) / cur.dur, 1);
+  document.getElementById('stage').innerHTML = SCENES[cur.id](p) +
+    (cur.sub ? `<div class="abs sub">${cur.sub}</div>` : '');
+};
+</script>
+</body>
+</html>
