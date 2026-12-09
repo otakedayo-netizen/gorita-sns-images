@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../work/node_modules/@fontsource/m-plus-rounded-1c/800.css">
+<link rel="stylesheet" href="../work/node_modules/@fontsource/m-plus-rounded-1c/900.css">
+<link rel="stylesheet" href="../work/node_modules/@fontsource/dela-gothic-one/400.css">
+<style>
+  /* Claymorphism (ui-ux-pro-max): study purple + correct green, chunky borders, double shadows */
+  :root{--pri:#7C3AED;--pri2:#8B5CF6;--ok:#059669;--bg:#FAF5FF;--fg:#0F172A;--red:#DC2626;--yel:#FFD60A}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;color:var(--fg)}
+  .abs{position:absolute}
+  #bg{position:absolute;inset:0;background:linear-gradient(170deg,#E9DDFF 0%,#FAF5FF 55%,#E3FFF3 100%)}
+  .blob{position:absolute;border-radius:50%;filter:blur(40px);opacity:.55}
+  .clay{background:#fff;border:4px solid var(--fg);border-radius:28px;
+        box-shadow:0 10px 0 var(--fg), inset 0 -8px 0 rgba(124,58,237,.10)}
+  .pill{background:var(--pri);color:#fff;border:4px solid var(--fg);border-radius:999px;box-shadow:0 6px 0 var(--fg)}
+  table{border-collapse:separate;border-spacing:0;width:100%}
+  td,th{text-align:center;vertical-align:middle}
+  th{font-size:38px;height:92px;color:#fff;background:var(--pri)}
+  th.c0{background:transparent}
+  th:nth-child(2){border-top-left-radius:18px}
+  th:last-child{border-top-right-radius:18px}
+  td{height:146px;border-top:3px dashed #D9CCF5;font-size:30px}
+  td.rl{font-size:40px;color:var(--pri);width:122px}
+  .cell{display:inline-block;line-height:1.05}
+  .big{font-family:"Dela Gothic One","M PLUS Rounded 1c";font-weight:400;font-size:66px;color:var(--fg)}
+  .mid{font-family:"Dela Gothic One","M PLUS Rounded 1c";font-weight:400;font-size:42px;color:var(--fg)}
+  .sfx{display:block;font-size:30px;color:#475569;font-weight:800;margin-top:4px}
+  .q{font-family:"Dela Gothic One";font-size:72px;color:#CBB8F5}
+  .none{font-size:38px;color:var(--red)}
+  .lyr{left:80px;width:770px;text-align:center}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="stage"></div>
+<script>
+// Safe zone: x 80..850, y 230..1440
+const TL = window.TIMELINE;
+const clamp=(v,a=0,b=1)=>Math.min(Math.max(v,a),b);
+const easeOut=p=>1-Math.pow(1-clamp(p),3);
+// spring with overshoot (damped), 0..1 -> 0..1
+const spring=p=>{p=clamp(p);return 1-Math.exp(-6*p)*Math.cos(10*p);};
+const BEAT = TL.eighth*2;
+
+// cells: [row, col] -> {line index, html}
+const CELLS = {
+  '0-1':{l:1,h:`<span class="big">7日</span><span class="sfx">以内</span>`},
+  '0-2':{l:2,h:`<span class="big">5日</span><span class="sfx">以内</span>`},
+  '1-1':{l:4,h:`<span class="mid">2週に1回</span><span class="sfx">以上</span>`},
+  '1-2':{l:5,h:`<span class="mid">1週に1回</span><span class="sfx">以上</span>`},
+  '2-1':{l:6,h:`<span class="big">3か月</span><span class="sfx">以内</span>`},
+  '2-2':{l:6,h:`<span class="big">3か月</span><span class="sfx">以内</span>`},
+  '0-0':{l:7,h:`<span class="none">義務なし</span>`},
+  '1-0':{l:7,h:`<span class="none">義務なし</span>`},
+  '2-0':{l:7,h:`<span class="none">制限なし</span>`},
+};
+const GOR = ['thumb','fire','fire','big','fire','fire','thumb','scared','thumb'];
+
+function lineAt(t){ let k=-1; TL.lines.forEach((l,i)=>{ if(t>=l.start-0.05) k=i; }); return k; }
+
+window.setT = function(t){
+  const li = lineAt(t);
+  const beatPh = ((t - TL.offset)/BEAT) % 1;               // 0..1 within beat
+  const pulse = t>=TL.offset ? Math.exp(-beatPh*6) : 0;      // kick-like decay
+  const ln = TL.lines[Math.max(li,0)];
+  const lp = li>=0 ? (t-ln.start)/(ln.end-ln.start) : 0;
+  const lineKick = li>=0 ? Math.exp(-(t-ln.start)*5) : 0;
+
+  // background blobs drift
+  const bx = 120*Math.sin(t*.6), by = 80*Math.cos(t*.5);
+  let h = `
+  <div class="blob" style="left:${-120+bx}px;top:${300+by}px;width:520px;height:520px;background:#C4B5FD"></div>
+  <div class="blob" style="left:${640-bx}px;top:${1200-by}px;width:560px;height:560px;background:#A7F3D0"></div>`;
+
+  // series label + title (top-left), Gorita (top-right)
+  h += `<div class="abs pill" style="left:80px;top:244px;font-size:34px;padding:10px 26px;transform:scale(${1+.03*pulse});transform-origin:left center">🎧 ゴリ田の暗記ソング</div>
+  <div class="abs" style="left:80px;top:326px;font-family:'Dela Gothic One';font-size:112px;line-height:1;transform:scale(${1+.02*pulse});transform-origin:left center">媒介契約</div>
+  <div class="abs" style="left:84px;top:448px;font-size:46px;color:var(--pri)">数字は<span style="background:var(--yel);padding:0 10px;border-radius:10px;color:var(--fg)">この5つ</span>だけ</div>`;
+  const g = GOR[Math.max(li,0)];
+  const bob = -18*Math.abs(Math.sin(Math.PI*((t-TL.offset)/BEAT)));
+  h += `<img class="abs" src="../assets/gorita_${g}.png" style="left:600px;top:${250+bob}px;width:250px;transform:rotate(${3*Math.sin(t*Math.PI/BEAT)}deg) scale(${1+.06*lineKick});transform-origin:bottom center">`;
+
+  // table
+  const rows=['登録','報告','期間'], cols=['一般','専任','専属<br>専任'];
+  let tb = `<table><tr><th class="c0"></th>${cols.map(c=>`<th style="font-size:${c.includes('<br>')?32:38}px;line-height:1.1">${c}</th>`).join('')}</tr>`;
+  rows.forEach((r,ri)=>{
+    tb += `<tr><td class="rl">${r}</td>`;
+    cols.forEach((c,ci)=>{
+      const cell = CELLS[ri+'-'+ci];
+      const on = cell && li>=cell.l;
+      let inner = `<span class="q">?</span>`, style='';
+      if(on){
+        const st = TL.lines[cell.l].start + (cell.l===7? ci*0 + ri*0.18 : (cell.l===6? (ci-1)*0.2:0)) + 0.35;
+        const p = clamp((t-st)/0.45);
+        if(t<st) inner = `<span class="q">?</span>`;
+        else { inner = `<span class="cell" style="transform:scale(${spring(p)})">${cell.h}</span>`;
+          const glow = li===cell.l ? 1 : 0;
+          if(glow) style = `background:${cell.l===7?'#FEE2E2':'#D1FAE5'}`; }
+      }
+      tb += `<td style="${style}">${inner}</td>`;
+    });
+    tb += `</tr>`;
+  });
+  tb += `</table>`;
+  const tScale = 1 + .015*lineKick;
+  h += `<div class="abs clay" style="left:80px;top:540px;width:770px;padding:0 0 10px;overflow:hidden;transform:scale(${tScale})">${tb}</div>`;
+  // 休業日 note
+  if(li>=3){ const p=spring((t-TL.lines[3].start-.2)/.5);
+    h += `<div class="abs" style="left:96px;top:1112px;font-size:34px;color:var(--fg);background:var(--yel);border:3px solid var(--fg);border-radius:14px;padding:4px 16px;transform:scale(${p});transform-origin:left">※登録の日数は 休業日を数えない</div>`; }
+
+  // hook sticker (frame 1 .. start of line 2)
+  if(li<1){
+    const out = li===0 ? clamp((t-(TL.lines[1].start-.25))/.25) : 0;
+    h += `<div class="abs" style="left:150px;top:720px;width:630px;text-align:center;transform:rotate(-4deg) scale(${1-out});opacity:${1-out}">
+      <div class="clay" style="background:var(--yel);padding:26px 10px;font-family:'Dela Gothic One';font-size:84px;line-height:1.2;box-shadow:0 12px 0 var(--fg)">7日？5日？<br><span style="font-size:68px">即答できる？</span></div></div>`;
+  }
+
+  // karaoke lyrics
+  if(li>=0 && t < TL.end+0.05){
+    const moras = ln.moras; let sung = 0;
+    moras.forEach((m,i)=>{ if(t>=m.t) sung = i + clamp((t-m.t)/Math.max(m.d,.12)); });
+    const frac = clamp(sung/moras.length);
+    const text = ln.text; const fs = text.length>=11? 60 : text.length>=9 ? 68 : 78;
+    const ent = spring((t-ln.start+.06)/.35);
+    h += `<div class="abs lyr" style="top:1180px;transform:scale(${ent})">
+      <div style="display:inline-block;position:relative;background:var(--fg);border-radius:24px;padding:18px 30px;box-shadow:0 8px 0 var(--pri)">
+        <div style="font-size:${fs}px;color:#fff;white-space:nowrap">${text}</div>
+        <div style="position:absolute;left:30px;top:18px;font-size:${fs}px;color:var(--yel);white-space:nowrap;clip-path:inset(0 ${100-frac*100}% 0 0)">${text}</div>
+      </div></div>`;
+    const nx = TL.lines[li+1];
+    if(nx) h += `<div class="abs lyr" style="top:1340px;font-size:42px;color:#64748B">${nx.text}</div>`;
+  }
+  // CTA on the last line
+  if(li===8){
+    const p = spring((t-ln.start)/.5);
+    h += `<div class="abs" style="left:80px;top:1350px;width:770px;text-align:center;transform:scale(${p})">
+      <span class="pill" style="display:inline-block;background:var(--ok);font-size:44px;padding:14px 34px">🔖 保存して 3回聴け</span></div>`;
+  }
+  document.getElementById('stage').innerHTML = h;
+};
+</script>
+</body>
+</html>
