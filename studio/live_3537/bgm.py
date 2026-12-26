@@ -1,8 +1,8 @@
-# Original soft BGM (no existing melody): 96 BPM, Am-F-C-G, e-piano + bass + light drums. Renders bgm.wav.
+# Original soft BGM (no existing melody): 138 BPM, Am-F-C-G, e-piano + bass + light drums. Renders bgm.wav.
 import json, subprocess, mido, os
 D = os.path.dirname(os.path.abspath(__file__))
 END = json.load(open(f'{D}/timeline.json'))['end']
-BPM, TPB = 96, 480; beat = 60 / BPM; bars = int(END / (4 * beat)) + 2
+BPM, TPB = 138, 480; beat = 60 / BPM; bars = int(END / (4 * beat)) + 2
 mid = mido.MidiFile(ticks_per_beat=TPB)
 def tr(ch, prog):
     t = mido.MidiTrack(); mid.tracks.append(t)
@@ -20,7 +20,7 @@ for b in range(bars):
     for k in range(4):
         note(9, 36 if k in (0, 2) else 38, t0 + k * TPB, 100, 70 if k in (0, 2) else 55)
         for h in (0, 0.5): note(9, 42, t0 + (k + h) * TPB, 60, 34)
-for ch, prog in ((0, 4), (1, 33), (9, 0)):
+for ch, prog in ((0, 62), (1, 38), (9, 0)):
     t = tr(ch, prog); last = 0
     for at, kind, n, v in sorted(ev[ch], key=lambda e: (e[0], e[1] == 'on')):
         t.append(mido.Message('note_on' if kind == 'on' else 'note_off', channel=ch, note=n, velocity=v, time=at - last)); last = at

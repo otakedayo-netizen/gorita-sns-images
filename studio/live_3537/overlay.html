@@ -13,7 +13,7 @@
   body{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;color:#fff}
   .abs{position:absolute}
   .pill{border:4px solid var(--fg);border-radius:999px;box-shadow:0 6px 0 var(--fg)}
-  .cap{left:80px;width:770px;text-align:center;line-height:1.18;
+  .cap{white-space:nowrap;left:80px;width:770px;text-align:center;line-height:1.18;
        -webkit-text-stroke:14px var(--fg);paint-order:stroke fill;text-shadow:0 8px 0 rgba(15,23,42,.6)}
   .num{font-family:"Dela Gothic One";font-weight:400}
   table{border-collapse:separate;border-spacing:0;width:100%}
@@ -29,16 +29,21 @@
 const TL = window.TIMELINE;   // {lines:[{id,start,end}], end}
 const clamp=(v,a=0,b=1)=>Math.min(Math.max(v,a),b);
 const spring=p=>{p=clamp(p);return 1-Math.exp(-6*p)*Math.cos(10*p);};
+const Y=x=>`<span style="color:var(--yel)">${x}</span>`, B=(x,z)=>`<span style="font-size:${z}px">${x}</span>`;
+const N=(x,c)=>`<span class="num" style="font-size:150px;color:${c}">${x}</span>`;
 const CAPS = {
-  l1:`<span class="num" style="font-size:118px">35条</span><span style="font-size:80px">と</span><span class="num" style="font-size:118px">37条</span><br><span style="font-size:96px;color:var(--yel)">違い言えるか？</span>`,
-  l2:`<span class="num" style="font-size:120px;color:#C4B5FD">35条</span><br><span style="font-size:90px">＝ 契約の<span style="color:var(--yel)">前</span></span><br><span style="font-size:64px">宅建士が説明する</span>`,
-  l3:`<span style="font-size:96px">ハンコ ＝<br><span style="color:var(--yel)">契約成立</span></span>`,
-  l4:`<span class="num" style="font-size:120px;color:#6EE7B7">37条</span><br><span style="font-size:90px">＝ 契約の<span style="color:var(--yel)">後</span></span><br><span style="font-size:58px">書面を渡すだけ<br><span style="color:#FCA5A5">説明はいらない</span></span>`,
+  l1:B('その契約',104)+'<br>'+B(Y('待てぇ！！'),148),
+  l2:`<span class="num" style="font-size:122px">35条</span>${B('と',76)}<span class="num" style="font-size:122px">37条</span><br>`+B(Y('違い言えるか？'),104),
+  l3:N('35条','#C4B5FD')+'<br>'+B('契約の'+Y('前')+'に',112)+'<br>'+B('宅建士が説明する',76),
+  l4:B('お互い合意で',92)+'<br>'+B(Y('契約成立！'),142),
+  l5:N('37条','#6EE7B7')+'<br>'+B('契約の'+Y('後')+'に',112)+'<br>'+B('遅滞なく書面を届ける',72),
+  l6:B('説明は'+Y('いらん！'),102)+'<br>'+B('渡すだけ！',112),
+  l7:B('記名はどっちも',88)+'<br>'+B(Y('宅建士！'),150),
 };
 function lineAt(t){let k=-1;TL.lines.forEach((l,i)=>{if(t>=l.start-0.02)k=i;});return k;}
 function bar(li,t){
   // contract timeline: 前 — 契約 — 後. stage 0 none, 1 前, 2 契約, 3 後, 4 all
-  const st=[0,1,2,3,4][Math.max(li,0)];
+  const st=[0,0,1,2,3,3,4][Math.max(li,0)];
   const node=(x,label,on,col)=>`<div class="abs" style="left:${x-60}px;top:356px;width:120px;text-align:center">
      <div style="margin:0 auto;width:40px;height:40px;border-radius:50%;border:5px solid var(--fg);background:${on?col:'#fff'}"></div>
      <div style="margin-top:6px;font-size:30px;-webkit-text-stroke:8px var(--fg);paint-order:stroke fill">${label}</div></div>`;
@@ -47,7 +52,7 @@ function bar(li,t){
 }
 function recap(p){
   const s=spring(p);
-  return `<div class="abs" style="left:80px;top:470px;width:770px;transform:scale(${s});transform-origin:center top">
+  return `<div class="abs" style="left:80px;top:690px;width:770px;transform:scale(${s});transform-origin:center top">
    <div style="background:#fff;border:5px solid var(--fg);border-radius:28px;box-shadow:0 12px 0 var(--fg);overflow:hidden">
     <table>
      <tr><th style="background:transparent"></th><th style="background:var(--pri)">35条</th><th style="background:var(--ok)">37条</th></tr>
@@ -56,19 +61,18 @@ function recap(p){
      <tr><td class="k">記名</td><td>宅建士</td><td>宅建士</td></tr>
      <tr><td class="k">相手</td><td>買主・借主</td><td>契約の当事者</td></tr>
     </table></div></div>
-   <div class="abs" style="left:80px;width:770px;top:1250px;text-align:center;transform:scale(${spring(p-.25)})">
+   <div class="abs" style="left:80px;width:770px;top:1310px;text-align:center;transform:scale(${spring(p-.25)})">
      <span class="pill" style="display:inline-block;background:var(--ok);color:#fff;font-size:52px;padding:14px 40px">🔖 保存して覚えろ</span></div>`;
 }
 window.setT=function(t){
   const li=lineAt(t); const ln=TL.lines[Math.max(li,0)];
   let h=`<div class="abs pill" style="left:80px;top:244px;background:var(--pri);font-size:36px;padding:8px 26px">ゴリ押し宅建ゼミ</div>`;
-  h+=bar(li,t);
-  if(li<=3){
-    const id=TL.lines[Math.max(li,0)].id; const p=li<0?1:spring((t-ln.start+.08)/.35);
-    h+=`<div class="abs cap" style="top:${li===2?1120:(li===3?990:1040)}px;transform:scale(${li<=0&&t<.05?1:p})">${CAPS[id]}</div>`;
-  } else {
-    h+=recap((t-ln.start)/.5);
-  }
+  if(li>=2) h+=bar(li,t);
+  const tab=ln.id==='l7' && t>ln.start+1.75;
+  if(!tab){
+    const p=li<0?1:spring((t-ln.start+.08)/.35);
+    h+=`<div class="abs cap" style="bottom:480px;transform:scale(${t<.2?1:p})">${CAPS[ln.id]}</div>`;
+  } else h+=recap((t-ln.start-1.75)/.5);
   document.getElementById('stage').innerHTML=h;
 };
 </script>

@@ -28,10 +28,10 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
       '-frames:v', '1', sheet]); console.log('sheet', sheet); return;
   }
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', bg, '-framerate', String(FPS), '-i', path.join(frames, '%05d.png'),
-    '-i', path.join(dir, 'seg', 'voice.wav'), '-i', path.join(dir, 'seg', 'bgm.wav'), '-filter_complex',
+    '-i', path.join(dir, 'seg', 'voice.wav'), '-i', path.join(dir, 'seg', 'bgm.wav'), '-i', path.join(dir, 'seg', 'fx.wav'), '-filter_complex',
     '[0:v][1:v]overlay=shortest=1,format=yuv420p[v];' +
     '[2:a]highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=80,volume=1.5[n];' +
-    `[3:a]volume=0.22,afade=t=out:st=${(total - 1).toFixed(2)}:d=1[b];[n][b]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]`,
+    `[3:a]volume=0.16,afade=t=out:st=${(total - 1).toFixed(2)}:d=1[b];[4:a]volume=0.55[f];[n][b][f]amix=inputs=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]`,
     '-map', '[v]', '-map', '[a]', '-t', String(total), '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-r', String(FPS),
     '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', out]);
   console.log('done', out, total + 's', n + ' frames');
