@@ -40,16 +40,7 @@ const CAPS = {
   l6:B('説明は'+Y('いらん！'),102)+'<br>'+B('渡すだけ！',112),
   l7:B('記名はどっちも',88)+'<br>'+B(Y('宅建士！'),150),
 };
-function lineAt(t){let k=-1;TL.lines.forEach((l,i)=>{if(t>=l.start-0.02)k=i;});return k;}
-function bar(li,t){
-  // contract timeline: 前 — 契約 — 後. stage 0 none, 1 前, 2 契約, 3 後, 4 all
-  const st=[0,0,1,2,3,3,4][Math.max(li,0)];
-  const node=(x,label,on,col)=>`<div class="abs" style="left:${x-60}px;top:356px;width:120px;text-align:center">
-     <div style="margin:0 auto;width:40px;height:40px;border-radius:50%;border:5px solid var(--fg);background:${on?col:'#fff'}"></div>
-     <div style="margin-top:6px;font-size:30px;-webkit-text-stroke:8px var(--fg);paint-order:stroke fill">${label}</div></div>`;
-  return `<div class="abs" style="left:150px;top:370px;width:630px;height:12px;border-radius:6px;background:rgba(255,255,255,.85);border:3px solid var(--fg)"></div>`+
-    node(150,'契約の前',st===1||st===4,'#A78BFA')+node(465,'契約',st===2||st===4,'#F87171')+node(780,'契約の後',st===3||st===4,'#34D399');
-}
+function lineAt(t){let k=-1;TL.lines.forEach((l,i)=>{if(t>=l.start-0.081)k=i;});return k;}
 function recap(p){
   const s=spring(p);
   return `<div class="abs" style="left:80px;top:690px;width:770px;transform:scale(${s});transform-origin:center top">
@@ -62,12 +53,12 @@ function recap(p){
      <tr><td class="k">相手</td><td>買主・借主</td><td>契約の当事者</td></tr>
     </table></div></div>
    <div class="abs" style="left:80px;width:770px;top:1310px;text-align:center;transform:scale(${spring(p-.25)})">
-     <span class="pill" style="display:inline-block;background:var(--ok);color:#fff;font-size:52px;padding:14px 40px">🔖 保存して覚えろ</span></div>`;
+     <span class="pill" style="display:inline-block;background:var(--ok);color:#fff;font-size:52px;padding:14px 40px">🔖 保存して覚えろ</span></div>
+   <div class="abs" style="left:80px;width:770px;top:1425px;text-align:center;font-size:24px;-webkit-text-stroke:6px var(--fg);paint-order:stroke fill">VOICEVOX:青山龍星</div>`;
 }
 window.setT=function(t){
   const li=lineAt(t); const ln=TL.lines[Math.max(li,0)];
   let h=`<div class="abs pill" style="left:80px;top:244px;background:var(--pri);font-size:36px;padding:8px 26px">ゴリ押し宅建ゼミ</div>`;
-  if(li>=2) h+=bar(li,t);
   const tab=ln.id==='l7' && t>ln.start+1.75;
   if(!tab){
     const p=li<0?1:spring((t-ln.start+.08)/.35);

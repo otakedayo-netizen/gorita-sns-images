@@ -13,9 +13,13 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
   const frames = path.join(dir, 'frames'); fs.rmSync(frames, { recursive: true, force: true }); fs.mkdirSync(frames);
   const ts = flag === '--sheet' ? [0.2, ...TL.lines.map(l => (l.start + l.end) / 2), TL.end - 0.2] : null;
   const n = ts ? ts.length : Math.ceil(total * FPS);
-  for (let i = 0; i < n; i++) {
-    await page.evaluate(tt => window.setT(tt), ts ? ts[i] : i / FPS);
-    await page.screenshot({ path: path.join(frames, String(i).padStart(5, '0') + '.png'), omitBackground: true });
+  let prev = null, prevFile = null;
+  for (let i = 0; i < n; i++) {   // reuse the last frame while the overlay is not moving
+    const html = await page.evaluate(tt => { window.setT(tt); return document.getElementById('stage').innerHTML.replace(/scale\(([\d.]+)\)/g, (_, v) => `scale(${(+v).toFixed(3)})`); }, ts ? ts[i] : i / FPS);
+    const f = path.join(frames, String(i).padStart(5, '0') + '.png');
+    if (html === prev) fs.copyFileSync(prevFile, f);
+    else await page.screenshot({ path: f, omitBackground: true });
+    prev = html; prevFile = f;
   }
   await browser.close();
   const bg = path.join(dir, 'seg', 'bg.mp4');
