@@ -13,3 +13,4 @@ studio/live_3537/kaggle/build/
 studio/song_3537/seg/
 studio/song_3537/*.wav
 studio/song_3537/frames/
+__pycache__/
