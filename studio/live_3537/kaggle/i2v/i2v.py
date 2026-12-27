@@ -23,61 +23,71 @@ if len(sys.argv)<2 or sys.argv[1]!="worker":
     from huggingface_hub import snapshot_download
     snapshot_download(R,allow_patterns=["transformer/*","vae/*","scheduler/*","model_index.json"])
     src=globals().get("__file__") or sys.argv[0]; open("/tmp/w.py","w").write(open(src).read())
-    ps=[]
-    for g in range(torch.cuda.device_count()):
-        ps.append(subprocess.Popen([sys.executable,"/tmp/w.py","worker",str(g),str(torch.cuda.device_count())],env={**os.environ,"CUDA_VISIBLE_DEVICES":str(g),"PYTORCH_CUDA_ALLOC_CONF":"expandable_segments:True"}))
-    log("exit codes",[p.wait() for p in ps]); print(os.listdir(W)); sys.exit(0)
+    n=torch.cuda.device_count(); env=lambda g:{**os.environ,"CUDA_VISIBLE_DEVICES":str(g),"PYTORCH_CUDA_ALLOC_CONF":"expandable_segments:True"}
+    # one phase = one set of models on the GPU; each phase is a fresh process, so its memory is fully returned
+    for ph in ("stage1","upsample","stage2","decode"):
+        ps=[subprocess.Popen([sys.executable,"/tmp/w.py","worker",str(g),str(n),ph,str(T)],env=env(g)) for g in range(n)]
+        log(ph,"exit codes",[p.wait() for p in ps],len(glob.glob(f"{W}/*.s1.pt")),len(glob.glob("/tmp/*.up.pt")),len(glob.glob(f"{W}/*.s2.pt")),len(glob.glob(f"{W}/*.mp4")))
+    sys.exit(0)
 
 import torch, numpy as np, fcntl
 from PIL import Image
 from diffusers import LTXConditionPipeline, LTXLatentUpsamplePipeline, LTXVideoTransformer3DModel, AutoencoderKLLTXVideo, BitsAndBytesConfig as DB
 from diffusers.pipelines.ltx.pipeline_ltx_condition import LTXVideoCondition
 from diffusers.utils import export_to_video
-g,n=int(sys.argv[2]),int(sys.argv[3]); E=torch.load("/tmp/emb.pt"); jobs=json.load(open("/tmp/jobs.json"))[g::n]; D="cuda:0"
-def load(DT):
+g,n,PH,T=int(sys.argv[2]),int(sys.argv[3]),sys.argv[4],float(sys.argv[5]); E=torch.load("/tmp/emb.pt"); jobs=json.load(open("/tmp/jobs.json"))[g::n]; D="cuda:0"; DT=torch.float16
+mem=lambda:f"{torch.cuda.memory_allocated()/1e9:.1f}/{torch.cuda.max_memory_allocated()/1e9:.1f}GB"
+def path(k,s,e): return f"{W if e!='up' else '/tmp'}/{k}_{s}.{e}.pt"
+vae=AutoencoderKLLTXVideo.from_pretrained(R,subfolder="vae",torch_dtype=torch.float32)
+if PH.startswith("stage"):
+    vae.encoder.to(D)      # the decoder stays on the CPU: only the still is encoded here
+    for x in ("latents_mean","latents_std"): setattr(vae,x,getattr(vae,x).to(D))
     with open("/tmp/lock","w") as l:   # one loader at a time: CPU RAM is limited
         fcntl.flock(l,fcntl.LOCK_EX)
         tr=LTXVideoTransformer3DModel.from_pretrained(R,subfolder="transformer",torch_dtype=DT,quantization_config=DB(load_in_4bit=True,bnb_4bit_quant_type="nf4",bnb_4bit_compute_dtype=DT),device_map={"":0})
-        vae=AutoencoderKLLTXVideo.from_pretrained(R,subfolder="vae",torch_dtype=torch.float32).to(D); vae.enable_tiling()
-        pipe=LTXConditionPipeline.from_pretrained(R,transformer=tr,vae=vae,text_encoder=None,tokenizer=None)
-        pipe.set_progress_bar_config(disable=True)
-        up=None
-        try:
-            up=LTXLatentUpsamplePipeline.from_pretrained("Lightricks/ltxv-spatial-upscaler-0.9.7",vae=vae,torch_dtype=torch.float32); up.latent_upsampler.to(D)
-        except Exception as e: log("no upscaler",repr(e)[:300])
-    log(g,"loaded",DT,torch.cuda.memory_allocated()/1e9); return pipe,up,vae
-@torch.no_grad()
-def decode(pipe,vae,lat,gen):
-    z=pipe._denormalize_latents(lat.float(),vae.latents_mean,vae.latents_std,vae.config.scaling_factor)
-    ts=None
-    if vae.config.timestep_conditioning:
-        z=(1-0.025)*z+0.025*torch.randn_like(z); ts=torch.tensor([0.05],device=D)
-    v=vae.decode(z,ts,return_dict=False)[0]
-    return pipe.video_processor.postprocess_video(v,output_type="np")[0]
-class Bad(Exception): pass
-def run(pipe,up,vae,DT,s,k,f):
-    im=Image.open(f).convert("RGB"); pe,am=E[k]; N=121 if k=="g_chest" else 97; gen=torch.Generator().manual_seed(s)
-    kw=dict(prompt_embeds=pe.to(D,DT),prompt_attention_mask=am.to(D),num_frames=N,frame_rate=24,guidance_scale=1.0,image_cond_noise_scale=0.0,output_type="latent",generator=gen)
-    c=lambda:[LTXVideoCondition(image=im,frame_index=0)]
-    a,b=(384,672) if up else (576,1024)
-    lat=pipe(conditions=c(),width=a,height=b,timesteps=[1000,993,987,981,975,909,725,0.03],**kw).frames
-    if torch.isnan(lat).any(): raise Bad("nan")
-    log(g,k,s,"stage1"); 
-    if up:
-        try:
-            l2=up(latents=lat,adain_factor=1.0,output_type="latent").frames; torch.cuda.empty_cache()
-            l2=pipe(conditions=c(),width=768,height=1344,denoise_strength=0.999,timesteps=[1000,909,725,421,0],latents=l2,**kw).frames
-            if torch.isnan(l2).any(): raise ValueError("nan stage2")
-            lat=l2; log(g,k,s,"stage2")
-        except Exception as e: log(g,k,s,"stage2 failed",repr(e)[:300])
-    torch.cuda.empty_cache(); v=decode(pipe,vae,lat,gen)
-    export_to_video(list(v),f"{W}/{k}_{s}.mp4",fps=24,quality=9); log(g,k,s,"SAVED",v.shape,torch.cuda.max_memory_allocated()/1e9)
-DT=torch.float16; pipe,up,vae=load(DT)
+    pipe=LTXConditionPipeline.from_pretrained(R,transformer=tr,vae=vae,text_encoder=None,tokenizer=None); pipe.set_progress_bar_config(disable=True)
+elif PH=="upsample":
+    vae.encoder=None; vae.decoder=None; vae.to(D)
+    from diffusers.pipelines.ltx.modeling_latent_upsampler import LTXLatentUpsamplerModel
+    U="Lightricks/ltxv-spatial-upscaler-0.9.7"; m=LTXLatentUpsamplerModel.from_pretrained(U,subfolder="latent_upsampler",torch_dtype=torch.float32).to(D)
+else:
+    vae.encoder=None; vae.to(D)
+    from diffusers.video_processor import VideoProcessor
+    vp=VideoProcessor(vae_scale_factor=32)
+log(g,PH,"loaded",mem())
+C=lambda x:x.view(1,-1,1,1,1).float().to(D)
+def denorm(z): return z.float()*C(vae.latents_std)/vae.config.scaling_factor+C(vae.latents_mean)
+def norm(z): return (z-C(vae.latents_mean))*vae.config.scaling_factor/C(vae.latents_std)
+def gen_kw(s,k,f):
+    pe,am=E[k]; return dict(conditions=[LTXVideoCondition(image=Image.open(f).convert("RGB"),frame_index=0)],prompt_embeds=pe.to(D,DT),prompt_attention_mask=am.to(D),num_frames=121 if k=="g_chest" else 97,frame_rate=24,guidance_scale=1.0,image_cond_noise_scale=0.0,output_type="latent",generator=torch.Generator().manual_seed(s))
+def save(x,k,s,e):
+    if torch.isnan(x).any(): raise ValueError("nan")
+    torch.save(x.half().cpu(),path(k,s,e))
+def one(s,k,f):
+    if PH=="stage1": save(pipe(width=384,height=672,timesteps=[1000,993,987,981,975,909,725,0.03],**gen_kw(s,k,f)).frames,k,s,"s1")
+    elif PH=="upsample":
+        z=denorm(torch.load(path(k,s,"s1")).to(D)); u=norm(m(z)); r=norm(z)
+        sd,mu=[t(dim=(2,3,4),keepdim=True) for t in (r.std,r.mean)]; sd2,mu2=[t(dim=(2,3,4),keepdim=True) for t in (u.std,u.mean)]   # AdaIN to the low-res look
+        save((u-mu2)/sd2*sd+mu,k,s,"up")
+    elif PH=="stage2": save(pipe(width=768,height=1344,denoise_strength=0.999,timesteps=[1000,909,725,421,0],latents=torch.load(path(k,s,"up")).to(D,DT),**gen_kw(s,k,f)).frames,k,s,"s2")
+    else:
+        e=next(e for e in ("s2","up","s1") if os.path.exists(path(k,s,e))); z=denorm(torch.load(path(k,s,e)).to(D)); ts=None
+        if vae.config.timestep_conditioning: z=0.975*z+0.025*torch.randn_like(z); ts=torch.tensor([0.05],device=D)
+        v=None
+        for t in (512,384,256):
+            vae.enable_tiling(tile_sample_min_height=t,tile_sample_min_width=t,tile_sample_stride_height=t-96,tile_sample_stride_width=t-96)
+            try: v=vae.decode(z,ts,return_dict=False)[0]
+            except torch.OutOfMemoryError: log(g,"tile",t,"too big")
+            if v is not None: break
+            gc.collect(); torch.cuda.empty_cache()
+        v=vp.postprocess_video(v.cpu(),output_type="np")[0]; export_to_video(list(v),f"{W}/{k}_{s}.mp4",fps=24,quality=9); log("from",e,v.shape)
+bad=0
 for s,k,f in jobs:
     if time.time()-T>BUDGET: log("budget"); break
-    for _ in range(2):
-        try: run(pipe,up,vae,DT,s,k,f); break
-        except Bad:
-            if DT==torch.bfloat16: log(g,k,"nan in bf16"); break
-            log(g,"nan in fp16 -> bf16"); del pipe,up,vae; gc.collect(); torch.cuda.empty_cache(); DT=torch.bfloat16; pipe,up,vae=load(DT)
-        except Exception: traceback.print_exc(); torch.cuda.empty_cache(); break
+    try:
+        with torch.no_grad(): one(s,k,f)
+        log(g,PH,k,s,"ok",mem()); bad=0
+    except Exception:
+        traceback.print_exc(); bad+=1
+        if bad==3: log(g,PH,"three failures in a row, stopping this phase"); break
+    gc.collect(); torch.cuda.empty_cache()
