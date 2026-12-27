@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../work/node_modules/@fontsource/m-plus-rounded-1c/800.css">
+<link rel="stylesheet" href="../work/node_modules/@fontsource/m-plus-rounded-1c/900.css">
+<link rel="stylesheet" href="../work/node_modules/@fontsource/dela-gothic-one/400.css">
+<style>
+  /* Transparent overlay for live-action footage. Safe zone x 80..850, y 230..1440 */
+  :root{--pri:#7C3AED;--ok:#059669;--fg:#0F172A;--yel:#FFD60A;--red:#DC2626}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:transparent}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;color:#fff}
+  .abs{position:absolute}
+  .pill{border:4px solid var(--fg);border-radius:999px;box-shadow:0 6px 0 var(--fg)}
+  .cap{white-space:nowrap;left:80px;width:770px;text-align:center;line-height:1.18;
+       -webkit-text-stroke:14px var(--fg);paint-order:stroke fill;text-shadow:0 8px 0 rgba(15,23,42,.6)}
+  .num{font-family:"Dela Gothic One";font-weight:400}
+  table{border-collapse:separate;border-spacing:0;width:100%}
+  td,th{text-align:center;vertical-align:middle;padding:0 8px}
+  th{height:88px;font-size:40px;color:#fff}
+  td{height:118px;font-size:36px;color:var(--fg);border-top:3px dashed #D9CCF5}
+  td.k{font-size:34px;color:#64748B;width:140px}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const TL = window.TIMELINE;   // {lines:[{id,start,end}], end}
+const clamp=(v,a=0,b=1)=>Math.min(Math.max(v,a),b);
+const spring=p=>{p=clamp(p);return 1-Math.exp(-6*p)*Math.cos(10*p);};
+// caption blocks: [lines of [text, size, moras, base colour]], filled karaoke-style from the sung moras
+const W='#fff',P='#C4B5FD',G='#6EE7B7';
+const CAP=[
+ [[['その契約',118,6,W]],[['ちょっと',84,3,W],['待てぇ!!',104,2,W]]],
+ [[['35条',150,7,P]],[['37条',150,8,G]]],
+ [[['違い',118,3,W]],[['言えるか？',130,4,W]]],
+ [[['35条',160,7,P],['は',84,1,W]],[['契約の',104,5,W],['前',150,2,W]]],
+ [[['宅建士が',118,6,W]],[['説明する！',130,6,W]]],
+ [[['お互い合意で',110,8,W]],[['契約成立！',138,8,W]]],
+ [[['37条',160,8,G],['は',84,1,W]],[['契約の',104,5,W],['後',150,2,W]]],
+ [[['遅滞なく',118,5,W]],[['書面を届ける',116,8,W]]],
+ [[['説明は',104,5,W],['いらん！',118,3,W]],[['渡すだけ！',138,5,W]]],
+ [[['記名は',100,4,W],['どっちも',100,4,W]],[['宅建士！',150,5,W]]],
+ [[['保存して',10,5,W],['覚えろ',10,4,W]]],
+];
+let mi=0; const BL=CAP.map(ls=>{const o={ls:ls.map(l=>l.map(([x,z,n,c])=>{const m=TL.moras.slice(mi,mi+=n);return {x,z,c,m};}))};const f=o.ls.flat();o.s=f[0].m[0].t;return o;});
+if(mi!==TL.moras.length) throw new Error('mora count '+mi+' vs '+TL.moras.length);
+function fill(w,t){let k=0;w.m.forEach(m=>k+=clamp((t-m.t)/m.d));return k/w.m.length*100;}
+function recap(p){
+  const s=spring(p);
+  return `<div class="abs" style="left:80px;top:690px;width:770px;transform:scale(${s});transform-origin:center top">
+   <div style="background:#fff;border:5px solid var(--fg);border-radius:28px;box-shadow:0 12px 0 var(--fg);overflow:hidden">
+    <table>
+     <tr><th style="background:transparent"></th><th style="background:var(--pri)">35条</th><th style="background:var(--ok)">37条</th></tr>
+     <tr><td class="k">いつ</td><td>契約の<b style="color:var(--pri)">前</b></td><td>契約の<b style="color:var(--ok)">後</b><br><span style="font-size:24px;color:#64748B">遅滞なく</span></td></tr>
+     <tr><td class="k">説明</td><td>宅建士が<b style="color:var(--pri)">する</b></td><td><b style="color:var(--red)">いらない</b></td></tr>
+     <tr><td class="k">記名</td><td>宅建士</td><td>宅建士</td></tr>
+     <tr><td class="k">相手</td><td>買主・借主</td><td>契約の当事者</td></tr>
+    </table></div></div>
+   <div class="abs" style="left:80px;width:770px;top:1310px;text-align:center;transform:scale(${spring(p-.25)})">
+     <span class="pill" style="display:inline-block;background:var(--ok);color:#fff;font-size:52px;padding:14px 40px">🔖 保存して覚えろ</span></div>
+   <div class="abs" style="left:80px;width:770px;top:1425px;text-align:center;font-size:24px;-webkit-text-stroke:6px var(--fg);paint-order:stroke fill">${'VOICEVOX:'+TL.credit}</div>`;
+}
+window.setT=function(t){
+  let i=0; BL.forEach((b,j)=>{if(t>=b.s-.05)i=j;}); const b=BL[i];
+  let h=`<div class="abs pill" style="left:80px;top:244px;background:var(--pri);font-size:36px;padding:8px 26px">♪ ゴリ押し宅建ゼミ</div>`;
+  if(i<BL.length-1){
+    const p=i===0&&t<.3?1:spring((t-b.s+.09)/.35);
+    h+=`<div class="abs cap" style="bottom:480px;transform:scale(${p})">`+b.ls.map(l=>`<div style="line-height:1.1">`+l.map(w=>{
+      const f=fill(w,t), hop=f>0&&f<100?-8*Math.abs(Math.sin((t-w.m[0].t)/(TL.E*2)*Math.PI)):0;
+      const st=`font-size:${w.z}px;${/\d/.test(w.x)?'font-family:\'Dela Gothic One\';font-weight:400;':''}`;
+      return `<span style="position:relative;display:inline-block;transform:translateY(${hop.toFixed(1)}px);${st}color:${w.c}">${w.x}<span style="position:absolute;left:0;top:0;color:#FFD60A;clip-path:inset(-30px ${(100-f).toFixed(1)}% -30px -30px)">${w.x}</span></span>`;}).join('')+`</div>`).join('')+`</div>`;
+  } else h+=recap((t-b.s)/.5);
+  document.getElementById('stage').innerHTML=h;
+};
+</script>
+</body>
+</html>

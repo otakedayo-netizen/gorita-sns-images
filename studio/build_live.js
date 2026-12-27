@@ -11,7 +11,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
   await page.goto('file://' + path.resolve(dir, 'overlay.html'));
   await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(500);
   const frames = path.join(dir, 'frames'); fs.rmSync(frames, { recursive: true, force: true }); fs.mkdirSync(frames);
-  const ts = flag === '--sheet' ? [0.2, ...TL.lines.map(l => (l.start + l.end) / 2), TL.end - 0.2] : null;
+  const ts = flag === '--sheet' ? (process.argv[6] ? process.argv[6].split(',').map(Number) : null) || [0.2, ...TL.lines.map(l => (l.start + l.end) / 2), TL.end - 0.2] : null;
   const n = ts ? ts.length : Math.ceil(total * FPS);
   let prev = null, prevFile = null;
   for (let i = 0; i < n; i++) {   // reuse the last frame while the overlay is not moving
@@ -30,6 +30,13 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...tiles.flatMap(t => ['-i', t]), '-filter_complex',
       `${tiles.map((_, i) => `[${i}:v]scale=540:960[t${i}]`).join(';')};${tiles.map((_, i) => `[t${i}]`).join('')}xstack=inputs=${tiles.length}:layout=${tiles.map((_, i) => `${(i % 4) * 540}_${Math.floor(i / 4) * 960}`).join('|')}:fill=white`,
       '-frames:v', '1', sheet]); console.log('sheet', sheet); return;
+  }
+  const premix = path.join(dir, 'seg', 'mix.wav');
+  if (fs.existsSync(premix)) {   // songs come with a finished mix
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', bg, '-framerate', String(FPS), '-i', path.join(frames, '%05d.png'), '-i', premix,
+      '-filter_complex', '[0:v][1:v]overlay=shortest=1,format=yuv420p[v]', '-map', '[v]', '-map', '2:a', '-t', String(total), '-c:v', 'libx264', '-crf', '20',
+      '-preset', 'medium', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', out]);
+    console.log('done', out, total + 's', n + ' frames'); return;
   }
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', bg, '-framerate', String(FPS), '-i', path.join(frames, '%05d.png'),
     '-i', path.join(dir, 'seg', 'voice.wav'), '-i', path.join(dir, 'seg', 'bgm.wav'), '-i', path.join(dir, 'seg', 'fx.wav'), '-filter_complex',
